@@ -80,8 +80,6 @@ always @(posedge i_clk or negedge i_rstn) begin
         o_data <= e4m3;
     else if (i_wen && (i_mode == 1))
         o_data <= e5m2;
-    else
-        o_data <= 8'd0;
 end
 
 endmodule
