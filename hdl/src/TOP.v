@@ -41,8 +41,8 @@ wire        ctrl_cmd_done;
 // W_I_RF
 // wire        w_all_valid;
 // wire        i_all_valid;
-wire [8:0]  w_data   [8:0];
-wire [8:0]  i_data_rf [8:0];
+wire [8:0]  w_data0, w_data1, w_data2, w_data3, w_data4, w_data5, w_data6, w_data7, w_data8;
+wire [8:0]  i_data_rf0, i_data_rf1, i_data_rf2, i_data_rf3, i_data_rf4, i_data_rf5, i_data_rf6, i_data_rf7, i_data_rf8;
 
 // FPU (3개 병렬, ACC가 acc_cnt로 1개 결과만 선택해 순차 누산)
 wire [3:0]  fpu_sel;
@@ -135,8 +135,24 @@ W_I_RF u_w_i_rf (
     .i_data       (ir_data),
     //.o_w_all_valid(w_all_valid),
     //.o_i_all_valid(i_all_valid),
-    .o_w_data     (w_data),
-    .o_i_data     (i_data_rf)
+    .o_w_data0    (w_data0),
+    .o_w_data1    (w_data1),
+    .o_w_data2    (w_data2),
+    .o_w_data3    (w_data3),
+    .o_w_data4    (w_data4),
+    .o_w_data5    (w_data5),
+    .o_w_data6    (w_data6),
+    .o_w_data7    (w_data7),
+    .o_w_data8    (w_data8),
+    .o_i_data0    (i_data_rf0),
+    .o_i_data1    (i_data_rf1),
+    .o_i_data2    (i_data_rf2),
+    .o_i_data3    (i_data_rf3),
+    .o_i_data4    (i_data_rf4),
+    .o_i_data5    (i_data_rf5),
+    .o_i_data6    (i_data_rf6),
+    .o_i_data7    (i_data_rf7),
+    .o_i_data8    (i_data_rf8)
 );
 
 // ===== FPU x3 (병렬) =====
@@ -159,23 +175,35 @@ wire [1:0] grp_sel = GRP_SCHED[fpu_sel*2 +: 2];  // step별 사용할 FPU 번호
 wire [1:0] sub_idx = SUB_SCHED[fpu_sel*2 +: 2];  // step별 그룹 내 인덱스
 
 // 각 FPU는 자기 그룹 내에서 sub_idx로 (w,i) 한 쌍 선택 (3:1 input mux)
-wire [3:0] idx0 = {2'b00, sub_idx};          // 0,1,2
-wire [3:0] idx1 = {2'b00, sub_idx} + 4'd3;   // 3,4,5
-wire [3:0] idx2 = {2'b00, sub_idx} + 4'd6;   // 6,7,8
+//   FPU0: sub_idx 0/1/2 -> 원소 0/1/2
+//   FPU1: sub_idx 0/1/2 -> 원소 3/4/5
+//   FPU2: sub_idx 0/1/2 -> 원소 6/7/8
+wire [8:0] fpu0_w = (sub_idx == 2'd0) ? w_data0 :
+                    (sub_idx == 2'd1) ? w_data1 : w_data2;
+wire [8:0] fpu0_i = (sub_idx == 2'd0) ? i_data_rf0 :
+                    (sub_idx == 2'd1) ? i_data_rf1 : i_data_rf2;
+wire [8:0] fpu1_w = (sub_idx == 2'd0) ? w_data3 :
+                    (sub_idx == 2'd1) ? w_data4 : w_data5;
+wire [8:0] fpu1_i = (sub_idx == 2'd0) ? i_data_rf3 :
+                    (sub_idx == 2'd1) ? i_data_rf4 : i_data_rf5;
+wire [8:0] fpu2_w = (sub_idx == 2'd0) ? w_data6 :
+                    (sub_idx == 2'd1) ? w_data7 : w_data8;
+wire [8:0] fpu2_i = (sub_idx == 2'd0) ? i_data_rf6 :
+                    (sub_idx == 2'd1) ? i_data_rf7 : i_data_rf8;
 
 FPU u_fpu0 (
-    .i_weight (w_data   [idx0]),
-    .i_input  (i_data_rf[idx0]),
+    .i_weight (fpu0_w),
+    .i_input  (fpu0_i),
     .o_result (fpu_prod0)
 );
 FPU u_fpu1 (
-    .i_weight (w_data   [idx1]),
-    .i_input  (i_data_rf[idx1]),
+    .i_weight (fpu1_w),
+    .i_input  (fpu1_i),
     .o_result (fpu_prod1)
 );
 FPU u_fpu2 (
-    .i_weight (w_data   [idx2]),
-    .i_input  (i_data_rf[idx2]),
+    .i_weight (fpu2_w),
+    .i_input  (fpu2_i),
     .o_result (fpu_prod2)
 );
 

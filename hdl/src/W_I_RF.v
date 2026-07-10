@@ -27,8 +27,12 @@ module W_I_RF (
     input      [8:0] i_data,
     // output wire      o_w_all_valid,
     // output wire      o_i_all_valid,
-    output reg [8:0] o_w_data [8:0],
-    output reg [8:0] o_i_data [8:0]
+    output reg [8:0] o_w_data0, o_w_data1, o_w_data2,
+    output reg [8:0] o_w_data3, o_w_data4, o_w_data5,
+    output reg [8:0] o_w_data6, o_w_data7, o_w_data8,
+    output reg [8:0] o_i_data0, o_i_data1, o_i_data2,
+    output reg [8:0] o_i_data3, o_i_data4, o_i_data5,
+    output reg [8:0] o_i_data6, o_i_data7, o_i_data8
 );
 
 // reg [8:0] w_all_set;
@@ -41,79 +45,79 @@ always @(i_clk) begin
     end else */
     if (i_w_wen) begin
         case (i_addr)
-            4'b0000: begin 
-                o_w_data  [0] <= i_data;
+            4'b0000: begin
+                o_w_data0 <= i_data;
                 // w_all_set [0] <= 1'd1;
             end
             4'b0001: begin
-                o_w_data  [1] <= i_data;
+                o_w_data1 <= i_data;
                 // w_all_set [1] <= 1'd1;
             end
             4'b0010: begin
-                o_w_data  [2] <= i_data;
+                o_w_data2 <= i_data;
                 // w_all_set [2] <= 1'd1;
             end
             4'b0011: begin
-                o_w_data  [3] <= i_data;
+                o_w_data3 <= i_data;
                 // w_all_set [3] <= 1'd1;
             end
             4'b0100: begin
-                o_w_data  [4] <= i_data;
+                o_w_data4 <= i_data;
                 // w_all_set [4] <= 1'd1;
             end
             4'b0101: begin
-                o_w_data  [5] <= i_data;
+                o_w_data5 <= i_data;
                 // w_all_set [5] <= 1'd1;
             end
             4'b0110: begin
-                o_w_data  [6] <= i_data;
+                o_w_data6 <= i_data;
                 // w_all_set [6] <= 1'd1;
             end
             4'b0111: begin
-                o_w_data  [7] <= i_data;
+                o_w_data7 <= i_data;
                 // w_all_set [7] <= 1'd1;
             end
-            4'b1000: begin 
-                o_w_data  [8] <= i_data;
+            4'b1000: begin
+                o_w_data8 <= i_data;
                 // w_all_set [8] <= 1'd1;
             end
         endcase
     end else if (i_i_wen) begin
         case (i_addr)
-            4'b0000: begin 
-                o_i_data  [0] <= i_data;
+            4'b0000: begin
+                o_i_data0 <= i_data;
                 // i_all_set [0] <= 1'd1;
             end
             4'b0001: begin
-                o_i_data  [1] <= i_data;
+                o_i_data1 <= i_data;
                 // i_all_set [1] <= 1'd1;
             end
             4'b0010: begin
-                o_i_data  [2] <= i_data;
+                o_i_data2 <= i_data;
                 // i_all_set [2] <= 1'd1;
             end
             4'b0011: begin
-                o_i_data  [3] <= i_data;
+                o_i_data3 <= i_data;
                 // i_all_set [3] <= 1'd1;
             end
             4'b0100: begin
-                o_i_data  [4] <= i_data;
+                o_i_data4 <= i_data;
                 // i_all_set [4] <= 1'd1;
             end
             4'b0101: begin
-                o_i_data  [5] <= i_data;
+                o_i_data5 <= i_data;
                 // i_all_set [5] <= 1'd1;
             end
             4'b0110: begin
-                o_i_data  [6] <= i_data;
+                o_i_data6 <= i_data;
                 // i_all_set [6] <= 1'd1;
             end
             4'b0111: begin
-                o_i_data  [7] <= i_data;
+                o_i_data7 <= i_data;
                 // i_all_set [7] <= 1'd1;
             end
-            4'b1000: begin 
-                o_i_data  [8] <= i_data;
+            4'b1000: begin
+                o_i_data8 <= i_data;
                 // i_all_set [8] <= 1'd1;
             end
         endcase
