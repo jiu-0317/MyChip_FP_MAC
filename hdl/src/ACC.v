@@ -1,69 +1,122 @@
-/*
-FPU에서 들어오는 9개의 곱셈 결과를 순차적으로 누적 덧셈한다.
-ACC_adder를 instanciation하여 사용. (adder 1개, 9사이클 순차 누산)
-
-| Port       | Dir | Width | Description                        |
-| ---------- | --- | ----- | ---------------------------------- |
-| i_clk      | in  | 1     |                                    |
-| i_rstn     | in  | 1     |                                    |
-| i_start    | in  | 1     | CONTROL에서 보내는 시작 신호              |
-| i_data     | in  | 9     | 선택된 FPU 곱셈 결과 (acc_cnt 인덱스)      |
-| o_sel      | out | 4     | 곱셈/선택할 인덱스 = acc_cnt (0~8)        |
-| o_result   | out | 13    | 누적 덧셈 결과 (E5M7)                   |
-| o_done     | out | 1     | 9개 누적 완료 신호 → CONTROL로            |
-*/
-
 `timescale 1ns / 1ps
 
 module ACC (
-    input            i_clk,
-    input            i_rstn,
-    input            i_start,
-    input      [8:0] i_data,        // 선택된 FPU 곱셈 결과 (acc_cnt 인덱스)
-    output     [3:0] o_sel,         // 곱셈/선택할 인덱스 = acc_cnt (0~8)
+    input             i_clk,
+    input             i_rstn,
+    input             i_start,
+
+    input      [8:0]  i_data0,
+    input      [8:0]  i_data1,
+    input      [8:0]  i_data2,
+    input      [8:0]  i_data3,
+    input      [8:0]  i_data4,
+    input      [8:0]  i_data5,
+    input      [8:0]  i_data6,
+    input      [8:0]  i_data7,
+    input      [8:0]  i_data8,
+
     output     [12:0] o_result,
-    output reg       o_done
+    output reg        o_done
 );
 
-// 내부 신호
-reg [3:0] acc_cnt;    // 누적 카운터 (0~8)
-reg       active;     // 누적 진행 중
-reg [12:0] acc_reg;    // 누적값 저장 (E5M7)
+// E5M3에서 E5M7로 확장
+wire [12:0] data0_ext = {i_data0, 4'b0000};
+wire [12:0] data1_ext = {i_data1, 4'b0000};
+wire [12:0] data2_ext = {i_data2, 4'b0000};
+wire [12:0] data3_ext = {i_data3, 4'b0000};
+wire [12:0] data4_ext = {i_data4, 4'b0000};
+wire [12:0] data5_ext = {i_data5, 4'b0000};
+wire [12:0] data6_ext = {i_data6, 4'b0000};
+wire [12:0] data7_ext = {i_data7, 4'b0000};
+wire [12:0] data8_ext = {i_data8, 4'b0000};
 
-// ACC_adder 조합 로직 인스턴스 (1개, 매 사이클 1개씩 누산)
-wire [12:0] adder_result;
+// ============================================================
+// Level 1: 9개 → 5개
+// ============================================================
+wire [12:0] l1_sum0;
+wire [12:0] l1_sum1;
+wire [12:0] l1_sum2;
+wire [12:0] l1_sum3;
 
-ACC_adder u_adder (
-    .i_a     (acc_reg),
-    .i_b     ({i_data, 4'b0000}),
-    .o_result(adder_result)
+ACC_adder u_l1_add0 (
+    .i_a      (data0_ext),
+    .i_b      (data1_ext),
+    .o_result (l1_sum0)
 );
 
-assign o_sel    = acc_cnt;
-assign o_result = acc_reg;
+ACC_adder u_l1_add1 (
+    .i_a      (data2_ext),
+    .i_b      (data3_ext),
+    .o_result (l1_sum1)
+);
+
+ACC_adder u_l1_add2 (
+    .i_a      (data4_ext),
+    .i_b      (data5_ext),
+    .o_result (l1_sum2)
+);
+
+ACC_adder u_l1_add3 (
+    .i_a      (data6_ext),
+    .i_b      (data7_ext),
+    .o_result (l1_sum3)
+);
+
+// ============================================================
+// Level 2: 5개 → 3개
+// ============================================================
+wire [12:0] l2_sum0;
+wire [12:0] l2_sum1;
+
+ACC_adder u_l2_add0 (
+    .i_a      (l1_sum0),
+    .i_b      (l1_sum1),
+    .o_result (l2_sum0)
+);
+
+ACC_adder u_l2_add1 (
+    .i_a      (l1_sum2),
+    .i_b      (l1_sum3),
+    .o_result (l2_sum1)
+);
+
+// ============================================================
+// Level 3: 3개 → 2개
+// ============================================================
+wire [12:0] l3_sum0;
+
+ACC_adder u_l3_add0 (
+    .i_a      (l2_sum0),
+    .i_b      (l2_sum1),
+    .o_result (l3_sum0)
+);
+
+// ============================================================
+// Level 4: 2개 → 1개
+// ============================================================
+wire [12:0] tree_result;
+
+ACC_adder u_l4_add0 (
+    .i_a      (l3_sum0),
+    .i_b      (data8_ext),
+    .o_result (tree_result)
+);
+
+reg [12:0] result_reg;
+
+assign o_result = result_reg;
 
 always @(posedge i_clk or negedge i_rstn) begin
     if (!i_rstn) begin
-        acc_cnt  <= 4'd0;
-        active   <= 1'b0;
-        acc_reg  <= 13'd0;
-        o_done   <= 1'b0;
-    end else if (i_start && !active) begin
-        acc_cnt  <= 4'd0;
-        active   <= 1'b1;
-        acc_reg  <= 13'd0;
-        o_done   <= 1'b0;
-    end else if (active) begin
-        // 누적 연산
-        acc_reg <= adder_result;
-        acc_cnt <= acc_cnt + 4'd1;
-
-        if (acc_cnt == 4'd8) begin
-            o_done   <= 1'b1;
-            active   <= 1'b0;
-        end
+        result_reg <= 13'd0;
+        o_done     <= 1'b0;
     end else begin
         o_done <= 1'b0;
+
+        if (i_start) begin
+            result_reg <= tree_result;
+            o_done     <= 1'b1;
+        end
     end
 end
 
